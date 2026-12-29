@@ -4,6 +4,7 @@ import { handleDroppedItem, openLocalFile } from './router';
 import { tabs, activeTabId, activeTab, closeTab, formatBytes, isLoading, isPresenting, togglePresentMode } from './store';
 import { isOfficeRuntimeReady, officeStatus, sendOfficeMessage, startOfficeRuntime } from './utils/officeRuntime';
 import { PresentOverlay } from './components/PresentOverlay';
+import { ZoomLogo } from './components/ZoomLogo';
 import { OfficeEngine } from './engines/OfficeEngine';
 import { HexEngine } from './engines/HexEngine';
 import { CodeEngine } from './engines/CodeEngine';
@@ -59,6 +60,7 @@ function FileIcon({ name }) {
 
 export function App() {
   const mainRef = useRef(null);
+  const workspaceTouchStartRef = useRef(null);
   const [theme, setTheme] = useState('dark');
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [mobileExplorerOpen, setMobileExplorerOpen] = useState(false);
@@ -133,6 +135,45 @@ export function App() {
     }
   }
 
+  function handleWorkspaceTouchStart(event) {
+    if (
+      isPresenting.value ||
+      !currentTab?.nav ||
+      ['code', 'hex'].includes(currentTab.engineType) ||
+      event.touches.length !== 1
+    ) {
+      workspaceTouchStartRef.current = null;
+      return;
+    }
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('button, input, textarea, select, [contenteditable="true"]')
+    ) {
+      workspaceTouchStartRef.current = null;
+      return;
+    }
+    workspaceTouchStartRef.current = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY
+    };
+  }
+
+  function handleWorkspaceTouchEnd(event) {
+    const touchStart = workspaceTouchStartRef.current;
+    workspaceTouchStartRef.current = null;
+    if (!touchStart || event.changedTouches.length !== 1 || isPresenting.value) return;
+
+    const deltaX = event.changedTouches[0].clientX - touchStart.x;
+    const deltaY = event.changedTouches[0].clientY - touchStart.y;
+    if (Math.abs(deltaX) <= 60 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.5) return;
+
+    const navigation = activeTab.value?.nav;
+    if (activeTab.value?.engineType === 'code' || activeTab.value?.engineType === 'hex') return;
+    if (deltaX < 0) navigation?.onNext?.();
+    else navigation?.onPrev?.();
+  }
+
   return (
     <div
       className="studio-shell"
@@ -147,8 +188,8 @@ export function App() {
       <header className="studio-header">
         <div className="studio-header-inner">
           <div className="studio-brand">
-            <span className="studio-brand-mark"><Icon name="code" size={20} /></span>
-            <span>File Studio<span className="brand-period">.</span></span>
+            <ZoomLogo />
+            <span>Makdini File Studio<span className="brand-period">.</span></span>
           </div>
           <button className="studio-search-trigger" onClick={() => setSearchOpen(true)}>
             <Icon name="search" size={17} />
@@ -317,7 +358,13 @@ export function App() {
               )}
             </div>
 
-            <main ref={mainRef} className="workspace-stage">
+            <main
+              ref={mainRef}
+              className={`workspace-stage ${isPresenting.value ? 'is-presenting' : ''}`}
+              onTouchStartCapture={handleWorkspaceTouchStart}
+              onTouchEndCapture={handleWorkspaceTouchEnd}
+              onTouchCancelCapture={() => { workspaceTouchStartRef.current = null; }}
+            >
               <div
                 className="qtcanvas-wrapper"
                 aria-hidden={currentTab?.engineType !== 'office'}
@@ -331,6 +378,7 @@ export function App() {
                 <canvas
                   id="qtcanvas"
                   tabIndex={0}
+                  onTouchStart={(event) => event.currentTarget.focus()}
                   onContextMenu={(event) => event.preventDefault()}
                 />
               </div>
@@ -451,7 +499,7 @@ function OfficeStartupTimeline() {
   return (
     <div className="office-startup-backdrop">
       <aside className="office-startup-card" role={status.phase === 'error' ? 'alert' : 'status'} aria-live="polite">
-        <h2>{status.phase === 'error' ? 'Engine failed to start' : 'Preparing Office engine...'}</h2>
+        <h2>{status.phase === 'error' ? 'Engine failed to start' : 'Loading Javashaad Brain...'}</h2>
         <img
           src={`${import.meta.env.BASE_URL}mascot.png`}
           alt=""

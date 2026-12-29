@@ -20,7 +20,7 @@ export function startOfficeRuntime() {
   if (runtimePromise) return runtimePromise;
 
   startedAt = Date.now();
-  setOfficeStatus('loading', 1, 'Loading ZetaOffice and its WebAssembly runtime');
+  setOfficeStatus('loading', 1, 'Loading Javashaad Brain & Assembly runtime');
   elapsedTimer = window.setInterval(() => {
     officeStatus.value = {
       ...officeStatus.value,
@@ -40,7 +40,7 @@ async function initializeOfficeRuntime() {
     return await new Promise((resolve, reject) => {
     let settled = false;
     const timeout = window.setTimeout(() => {
-      fail(new Error('Office initialization timed out. Check your connection and reload the page.'));
+      fail(new Error('Javashaad Brain initialization timed out. Check your connection and reload the page.'));
     }, 180000);
 
     function finish() {

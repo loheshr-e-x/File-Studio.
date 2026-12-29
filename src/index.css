@@ -125,15 +125,100 @@ input:focus-visible {
   white-space: nowrap;
 }
 
-.studio-brand-mark {
+.zoom-logo-anchor {
+  position: relative;
   width: 36px;
   height: 36px;
   flex: 0 0 auto;
+  display: inline-block;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+
+.zoom-logo-image {
+  width: 36px;
+  height: 36px;
+  display: block;
+  object-fit: cover;
+  border-radius: 9px;
+  transform-origin: 50% 55%;
+  transition: transform 180ms ease-out;
+}
+
+.zoom-portal-overlay {
+  position: fixed;
+  z-index: 2147483647;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
   place-items: center;
-  border-radius: 9px;
-  background: var(--studio-accent);
-  color: var(--studio-on-accent);
+  background: #000;
+  animation: zoom-portal-fade-in 350ms ease-out both;
+}
+
+@keyframes zoom-portal-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.zoom-portal-video {
+  width: 100%;
+  height: 100%;
+  background: #08090b;
+  object-fit: contain;
+}
+
+.zoom-video-play-fallback {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+}
+
+.zoom-video-play-fallback p {
+  margin: 0;
+  color: #fff;
+  text-align: center;
+}
+
+.zoom-video-play-fallback button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #ffffff66;
+  border-radius: 999px;
+  background: #17191de8;
+  color: #fff;
+  cursor: pointer;
+}
+
+.zoom-portal-exit {
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  right: 20px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #ffffff55;
+  border-radius: 8px;
+  background: #16181ddd;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
 }
 
 .brand-period {
@@ -200,7 +285,7 @@ kbd {
 .studio-button,
 .studio-icon-button,
 .download-button {
-  min-height: 40px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -240,7 +325,8 @@ kbd {
 }
 
 .studio-icon-button {
-  width: 40px;
+  width: 44px;
+  min-height: 44px;
   flex: 0 0 auto;
   padding: 0;
   background: transparent;
@@ -476,6 +562,7 @@ kbd {
   flex: 1;
   display: flex;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .open-tab {
@@ -518,8 +605,8 @@ kbd {
 }
 
 .close-tab-button {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
 }
 
 .close-tab-button:hover {
@@ -527,8 +614,7 @@ kbd {
 }
 
 .studio-button-open-tab {
-  height: 34px;
-  min-height: 34px;
+  min-height: 44px;
   align-self: center;
   margin: 0 8px;
   padding: 0 9px;
@@ -551,10 +637,11 @@ kbd {
   align-items: center;
   gap: 5px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .toolbar-action-button {
-  min-height: 34px;
+  min-height: 44px;
   flex: 0 0 auto;
   padding: 0 9px;
   border: 1px solid var(--studio-edge);
@@ -572,7 +659,7 @@ kbd {
 }
 
 .present-action-button {
-  min-height: 34px;
+  min-height: 44px;
   padding: 0 10px;
   font-size: 11px;
 }
@@ -605,7 +692,7 @@ kbd {
 }
 
 .download-button {
-  min-height: 36px;
+  min-height: 44px;
   flex: 0 0 auto;
   padding: 0 9px;
   background: transparent;
@@ -631,6 +718,17 @@ kbd {
   width: 100%;
   height: 100%;
   background: var(--studio-editor);
+}
+
+.workspace-stage.is-presenting {
+  position: fixed;
+  z-index: 9997;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .qtcanvas-wrapper {
@@ -932,6 +1030,7 @@ kbd {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: block;
   touch-action: none;
 }
@@ -939,14 +1038,17 @@ kbd {
 .present-dock {
   position: fixed;
   z-index: 9999;
-  bottom: 20px;
+  bottom: 8px;
   left: 50%;
-  max-width: calc(100vw - 16px);
+  width: max-content;
+  max-width: 95vw;
   display: flex;
   align-items: center;
   gap: 6px;
   overflow-x: auto;
-  padding: 8px 12px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   transform: translateX(-50%);
   border: 1px solid var(--studio-edge);
   border-radius: 999px;
@@ -963,7 +1065,8 @@ kbd {
 .present-clear-button,
 .present-save-button,
 .present-exit-button {
-  min-height: 32px;
+  min-height: 44px;
+  min-width: 44px;
   flex: 0 0 auto;
   padding: 0 9px;
   border: 1px solid transparent;
@@ -1008,13 +1111,24 @@ kbd {
 }
 
 .present-color-button {
-  width: 19px;
-  height: 19px;
+  position: relative;
+  width: 44px;
+  height: 44px;
   flex: 0 0 auto;
   padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.present-color-button::before {
+  position: absolute;
+  inset: 11px;
   border: 1px solid #68736a;
   border-radius: 50%;
-  cursor: pointer;
+  background: var(--present-color);
+  content: "";
 }
 
 .present-color-button.is-selected {
@@ -1082,7 +1196,7 @@ kbd {
   }
 
   .workspace-heading > .studio-button {
-    min-height: 38px;
+    min-height: 44px;
   }
 
   .workspace-card {

@@ -28,19 +28,23 @@ export function closeTab(id) {
 export async function togglePresentMode(mainElement) {
   if (!isPresenting.value) {
     isPresenting.value = true;
-    if (mainElement?.requestFullscreen && !document.fullscreenElement) {
+    if (typeof mainElement?.requestFullscreen === 'function' && !document.fullscreenElement) {
       try {
         await mainElement.requestFullscreen();
       } catch (error) {
-        isPresenting.value = false;
-        throw error;
+        console.warn('Native fullscreen is unavailable; using viewport presentation mode.', error);
       }
     }
     return;
   }
 
-  if (document.fullscreenElement) {
-    await document.exitFullscreen();
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    }
+  } catch (error) {
+    console.warn('Could not exit native fullscreen; leaving presentation mode.', error);
+    return;
   }
   isPresenting.value = false;
 }

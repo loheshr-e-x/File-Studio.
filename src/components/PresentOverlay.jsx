@@ -36,8 +36,9 @@ export function PresentOverlay() {
       previous.getContext('2d')?.drawImage(canvas, 0, 0);
 
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
+      const bounds = canvas.getBoundingClientRect();
+      canvas.width = Math.floor(bounds.width * dpr);
+      canvas.height = Math.floor(bounds.height * dpr);
       canvas.getContext('2d')?.drawImage(
         previous,
         0,
@@ -65,6 +66,56 @@ export function PresentOverlay() {
       document.removeEventListener('fullscreenchange', onFullscreenChange);
     };
   }, [isPresenting.value]);
+
+  useEffect(() => {
+    if (!isPresenting.value || tool !== 'cursor') return;
+    const viewport = canvasRef.current?.closest('.workspace-stage');
+    if (!viewport) return;
+    let touchStart = null;
+
+    function onTouchStart(event) {
+      const target = event.target;
+      if (
+        event.touches.length !== 1 ||
+        (target instanceof Element && target.closest('.present-dock'))
+      ) {
+        touchStart = null;
+        return;
+      }
+      touchStart = {
+        x: event.touches[0].clientX,
+        y: event.touches[0].clientY
+      };
+    }
+
+    function onTouchEnd(event) {
+      if (!touchStart || event.changedTouches.length !== 1) {
+        touchStart = null;
+        return;
+      }
+      const deltaX = event.changedTouches[0].clientX - touchStart.x;
+      const deltaY = event.changedTouches[0].clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(deltaX) <= 60 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.5) return;
+
+      const navigation = activeTab.value?.nav;
+      if (deltaX < 0) navigation?.onNext?.();
+      else navigation?.onPrev?.();
+    }
+
+    function onTouchCancel() {
+      touchStart = null;
+    }
+
+    viewport.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    viewport.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
+    viewport.addEventListener('touchcancel', onTouchCancel, { passive: true, capture: true });
+    return () => {
+      viewport.removeEventListener('touchstart', onTouchStart, true);
+      viewport.removeEventListener('touchend', onTouchEnd, true);
+      viewport.removeEventListener('touchcancel', onTouchCancel, true);
+    };
+  }, [tool, isPresenting.value]);
 
   if (!isPresenting.value) return null;
 
@@ -199,7 +250,7 @@ export function PresentOverlay() {
             aria-label={`Color ${item}`}
             aria-pressed={color === item}
             className={`present-color-button ${color === item ? 'is-selected' : ''}`}
-            style={{ background: item }}
+            style={{ '--present-color': item }}
           />
         ))}
         <span aria-hidden="true" className="present-divider" />

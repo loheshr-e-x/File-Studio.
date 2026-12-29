@@ -37,9 +37,11 @@ Large text files are paged in 64 KiB slices above the 15 MiB threshold. Other en
 
 ## Features
 
-- **Local file handling:** File contents are processed in the browser and are not uploaded to an app backend. Supported browsers can use the File System Access API for direct saves; the file-input fallback saves edited output as a download. In the fallback browser path, in-place binary patching is unavailable.
+- **Local file handling:** File contents are processed in the browser and are not uploaded to an app backend. Supported browsers can use the File System Access API for direct saves; iOS and other fallback browsers use the native file picker and save through the browser download or share sheet when available. In the fallback browser path, in-place binary patching is unavailable.
 - **Keep-alive tabs:** Open engine views remain mounted while inactive tabs are hidden. Tabs and their files are session-only; reloading the page clears the open-tab list.
-- **Present & Annotate:** Enter fullscreen mode with a floating toolbar for interaction, pen, highlighter, eraser, colors, stroke sizes, clearing, and PNG export. Previous/next controls and `ArrowLeft` / `ArrowRight` work when the active engine provides navigation.
+- **Present & Annotate:** Enter native fullscreen where supported, with a fixed viewport fallback on iOS and other browsers without fullscreen support. The floating toolbar includes interaction, pen, highlighter, eraser, colors, stroke sizes, clearing, and PNG export; it scrolls horizontally on narrow screens and stays above device safe areas. Finger and Apple Pencil strokes are supported.
+- **Touch navigation:** Swipe left/right to navigate content in tabs that provide Previous/Next actions. In Present mode, swipes navigate while **Interact** is selected; in normal viewing, code and hex editors are excluded so horizontal editing gestures remain available.
+- **Mobile workspace:** The layout uses dynamic viewport sizing, scrollable tab and action strips, and touch-sized controls. Tapping the Qt canvas focuses Office documents.
 - **Offline-capable PWA:** A service worker caches successful GET responses and the app shell. Cached assets can be reused offline; the first visit and assets not yet cached require a network connection. The worker also adds COOP/COEP isolation headers needed by WebAssembly workloads.
 - **Responsive workspace:** Browse open files in the explorer, switch between tabs, search open tabs by name, and choose a light or dark theme.
 
