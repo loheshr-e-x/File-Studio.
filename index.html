@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Universal Local Editor</title>
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#1e1e1e" />
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').then(() => {
+          if (!navigator.serviceWorker.controller) {
+            const reloadKey = `universal-editor-sw-reload-${location.pathname}`;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (sessionStorage.getItem(reloadKey)) return;
+              sessionStorage.setItem(reloadKey, '1');
+              location.reload();
+            }, { once: true });
+          }
+        }).catch((error) => console.error('Service worker registration failed:', error));
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
