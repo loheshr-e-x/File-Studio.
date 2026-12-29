@@ -19,11 +19,32 @@ export async function pickFile() {
 }
 
 export function createFileSystemAdapter(handle) {
+  async function ensureReadWritePermission() {
+    const options = { mode: 'readwrite' };
+    const permission = typeof handle.queryPermission === 'function'
+      ? await handle.queryPermission(options)
+      : 'prompt';
+    if (permission === 'granted') return;
+
+    if (typeof handle.requestPermission !== 'function') {
+      throw new DOMException('Read/write permission is unavailable for this file.', 'NotAllowedError');
+    }
+    const requestedPermission = await handle.requestPermission(options);
+    if (requestedPermission !== 'granted') {
+      throw new DOMException('Read/write permission was not granted for this file.', 'NotAllowedError');
+    }
+  }
+
   return {
+    handle,
     name: handle.name,
     isNative: true,
-    getFile: () => handle.getFile(),
+    getFile: async () => {
+      await ensureReadWritePermission();
+      return handle.getFile();
+    },
     save: async (data) => {
+      await ensureReadWritePermission();
       const writable = await handle.createWritable();
       try {
         await writable.write(data);
@@ -32,6 +53,7 @@ export function createFileSystemAdapter(handle) {
       }
     },
     patch: async (editsMap) => {
+      await ensureReadWritePermission();
       const writable = await handle.createWritable({ keepExistingData: true });
       try {
         for (const [offset, byteVal] of Object.entries(editsMap)) {

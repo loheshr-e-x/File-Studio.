@@ -422,7 +422,7 @@ export function App() {
             </main>
 
             <div className="workspace-statusbar">
-              <span className="session-status"><span />{currentTab ? 'Ready' : 'Session only'}</span>
+              <span className="session-status"><span />{currentTab ? 'Ready' : 'Local session'}</span>
               {currentTab && (
                 <div className="file-status-details">
                   <span>{currentTab.adapter?.isNative ? 'Direct save' : 'Download on save'}</span>
