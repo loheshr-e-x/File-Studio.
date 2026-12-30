@@ -33,6 +33,31 @@ export function startOfficeRuntime() {
 }
 
 async function initializeOfficeRuntime() {
+  const originalWindowFetch = window.fetch;
+  const originalFetch = originalWindowFetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input?.url || '';
+    if (!url.includes('zetaoffice.net')) {
+      return originalFetch(input, init);
+    }
+
+    let lastError;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        return await originalFetch(input, { ...init, cache: 'reload' });
+      } catch (error) {
+        lastError = error;
+        setOfficeStatus(
+          'loading',
+          1,
+          `Downloading Office runtime (retry ${attempt}/3)...`
+        );
+        await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+      }
+    }
+    throw lastError;
+  };
+
   try {
     const helperUrl = new URL(`${import.meta.env.BASE_URL}zetajs/zetaHelper.js`, window.location.href);
     const { ZetaHelperMain } = await import(/* @vite-ignore */ helperUrl.href);
@@ -48,6 +73,7 @@ async function initializeOfficeRuntime() {
         settled = true;
         window.clearTimeout(timeout);
         window.clearInterval(elapsedTimer);
+        window.fetch = originalWindowFetch;
         runtimeReady = true;
         setOfficeStatus('ready', 3, 'Office engine is ready');
         while (pendingMessages.length) helper.thrPort.postMessage(pendingMessages.shift());
@@ -60,6 +86,7 @@ async function initializeOfficeRuntime() {
         runtimePromise = null;
         window.clearTimeout(timeout);
         window.clearInterval(elapsedTimer);
+        window.fetch = originalWindowFetch;
         setOfficeStatus('error', 0, 'Office engine could not start', error.message);
         reject(error);
       }
@@ -88,6 +115,7 @@ async function initializeOfficeRuntime() {
       }
     });
   } catch (error) {
+    window.fetch = originalWindowFetch;
     runtimePromise = null;
     if (officeStatus.value.phase !== 'error') {
       setOfficeStatus('error', 0, 'Office engine could not start', error.message);
