@@ -31,4 +31,6 @@ test-results
 *.sw?
 
 
-*.src.zip
+repomix-output.xml
+repomix-output.*
+*.zip
