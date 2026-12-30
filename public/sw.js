@@ -1,4 +1,4 @@
-const CACHE_NAME = 'universal-editor-v1';
+const CACHE_NAME = 'universal-editor-v2';
 const CACHE_PREFIX = 'universal-editor-';
 
 self.addEventListener('install', (event) => {
@@ -23,21 +23,21 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
+  const url = new URL(request.url);
+
+  // Let cross-origin CDN streams (ZetaOffice WASM, FFmpeg) bypass the SW stream wrapper
+  // so multi-100MB WebAssembly streaming compilation is never aborted.
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const url = new URL(request.url);
-    const isWasmOrCdn = url.pathname.endsWith('.wasm') ||
-      url.hostname.includes('zetaoffice') ||
-      url.hostname === 'unpkg.com';
     const cachedResponse = await cache.match(request);
-
-    if (isWasmOrCdn && cachedResponse) {
-      return addIsolationHeaders(cachedResponse, request);
-    }
 
     try {
       const response = await fetch(request);
-      if (response.status === 200 || response.type === 'opaque') {
+      if (response.status === 200) {
         event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
       }
       return addIsolationHeaders(response, request);
@@ -54,11 +54,9 @@ function addIsolationHeaders(response, request) {
   if (response.type === 'opaque' || response.status === 0) return response;
   const isNavigation = request.mode === 'navigate';
   const isWorker = request.destination === 'worker';
-  const isCrossOrigin = new URL(request.url).origin !== self.location.origin;
-  if (!isNavigation && !isWorker && !isCrossOrigin) return response;
+  if (!isNavigation && !isWorker) return response;
 
   const headers = new Headers(response.headers);
-  if (isCrossOrigin) headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
   if (isNavigation || isWorker) {
     headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
   }
